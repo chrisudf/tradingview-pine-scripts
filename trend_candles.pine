@@ -44,7 +44,8 @@ indicator("趋势K线 (6均线 + 抵扣价)", shorttitle = "趋势K线", overlay
 //       20 日线拐头、价格站上 20 日线 → 20 上穿 60 → 60 上穿 120。
 //     看 20 根前的黄圈，能提前几天判断 20 日线会不会拐。
 //   · 为日线设计：换成小时线，"20 根前"就变成 20 小时前，意义完全不同。
-//   · 自带两个提醒：转为上升趋势 / 转为下降趋势（收盘确认）。
+//   · 自带两个提醒：转为上升趋势 / 转为下降趋势，只在 K 线收盘确认后触发。
+//   · 周期可在设置里改；图例里的线名写的是"短 / 中 / 长周期"，不随设置写死成 20 / 60 / 120。
 //
 // 【和原版对照】2026-12-06，TradingView 日线，9 个品种
 //   QQQ、SPY、NVDA、GLD、TSLA、AAPL、JPM、XOM（2015 起）、BTCUSD（2016 起），
@@ -83,18 +84,18 @@ trendState = bullScore > bearScore ? 1 : bearScore > bullScore ? -1 : 0
 
 barcolor(showColor ? (trendState == 1 ? colUp : trendState == -1 ? colDn : colNeu) : na, title = "趋势颜色")
 
-plot(showMA ? emaS : na, "EMA20",  color = color.white,           linewidth = 2)
-plot(showMA ? smaS : na, "SMA20",  color = color.rgb(204, 204, 204))
-plot(showMA ? emaM : na, "EMA60",  color = color.rgb(255, 0, 0))
-plot(showMA ? smaM : na, "SMA60",  color = color.rgb(255, 192, 203))
-plot(showMA ? emaL : na, "EMA120", color = color.rgb(0, 160, 255))
-plot(showMA ? smaL : na, "SMA120", color = color.rgb(173, 216, 230))
+plot(showMA ? emaS : na, "短周期 EMA",  color = color.white,           linewidth = 2)
+plot(showMA ? smaS : na, "短周期 SMA",  color = color.rgb(204, 204, 204))
+plot(showMA ? emaM : na, "中周期 EMA",  color = color.rgb(255, 0, 0))
+plot(showMA ? smaM : na, "中周期 SMA",  color = color.rgb(255, 192, 203))
+plot(showMA ? emaL : na, "长周期 EMA", color = color.rgb(0, 160, 255))
+plot(showMA ? smaL : na, "长周期 SMA", color = color.rgb(173, 216, 230))
 
 // 抵扣价：只在最后一根算，往回偏移画在 n 根前那根 K 线上
 dkColor = color.rgb(255, 196, 12)
-plot(showDK and barstate.islast ? close[lenS] : na, "抵扣价 20",  color = dkColor, style = plot.style_circles, linewidth = 5, offset = -lenS)
-plot(showDK and barstate.islast ? close[lenM] : na, "抵扣价 60",  color = dkColor, style = plot.style_circles, linewidth = 5, offset = -lenM)
-plot(showDK and barstate.islast ? close[lenL] : na, "抵扣价 120", color = dkColor, style = plot.style_circles, linewidth = 5, offset = -lenL)
+plot(showDK and barstate.islast ? close[lenS] : na, "抵扣价 短",  color = dkColor, style = plot.style_circles, linewidth = 5, offset = -lenS)
+plot(showDK and barstate.islast ? close[lenM] : na, "抵扣价 中",  color = dkColor, style = plot.style_circles, linewidth = 5, offset = -lenM)
+plot(showDK and barstate.islast ? close[lenL] : na, "抵扣价 长", color = dkColor, style = plot.style_circles, linewidth = 5, offset = -lenL)
 
-alertcondition(trendState == 1 and trendState[1] != 1,  "转为上升趋势", "{{ticker}} 趋势K线转绿（上升趋势）")
-alertcondition(trendState == -1 and trendState[1] != -1, "转为下降趋势", "{{ticker}} 趋势K线转橙（下降趋势）")
+alertcondition(barstate.isconfirmed and trendState == 1 and trendState[1] != 1,  "转为上升趋势", "{{ticker}} 趋势K线转绿（上升趋势）")
+alertcondition(barstate.isconfirmed and trendState == -1 and trendState[1] != -1, "转为下降趋势", "{{ticker}} 趋势K线转橙（下降趋势）")
